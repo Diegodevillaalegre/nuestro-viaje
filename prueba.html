@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Prueba de mapas</title>
+<style>*{margin:0;box-sizing:border-box}body{display:grid;grid-template-columns:repeat(4,480px);font:700 15px/20px sans-serif}div{width:480px;height:330px;overflow:hidden;border:1px solid #888;position:relative}p{height:22px;overflow:hidden;background:#111;color:#fff;padding:1px 4px;white-space:nowrap}iframe{border:0;width:640px;height:410px;transform:scale(.75);transform-origin:0 0}</style>
+<script>
+const L=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+L.forEach(([t,a,b,m])=>{const d=document.createElement('div'),p=document.createElement('p'),i=document.createElement('iframe');p.textContent=t;i.referrerPolicy='no-referrer-when-downgrade';i.src='https://maps.google.com/maps?saddr='+encodeURIComponent(a)+'&daddr='+encodeURIComponent(b)+'&dirflg='+m+'&hl=es&output=embed';d.append(p,i);document.body.append(d)});
+addEventListener('hashchange',()=>location.reload());
+</script>
