@@ -1,5 +1,5 @@
 // Guarda la página completa para usarla sin internet
-const V='viaje-800a96c046',A=['./','./index.html','./manifest.webmanifest','./iconos/192.png','./iconos/512.png'];
+const V='viaje-4475893d5d',A=['./','./index.html','./manifest.webmanifest','./iconos/192.png','./iconos/512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('viaje-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
