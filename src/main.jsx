@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import * as N from './nucleo.js';
 import { E, lee, guarda, abre, limpiaClave, claveValida, carga, cuandoMatch, porVotar, nom, avance, deB64u } from './nucleo.js';
 import { iniciaSync, abrePaquete, S, alSync } from './sync.js';
+import { PaginaDieta } from './platos.jsx';
 import { crearRed } from './ruta.js';
 import { Ic, Ume, Arte, Avisos, aviso, Noren, usaEstado, ir, vibra, quieto } from './ui.jsx';
 import { Dia, Tinta } from './viaje.jsx';
@@ -18,11 +19,12 @@ const MAS = [['ruta', 'der', 'Ruta final'], ['yenes', 'yen', 'Yenes'], ['reserva
 const usaAncho = q => { const m = matchMedia(q), [v, s] = useState(m.matches); useEffect(() => { const f = e => s(e.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return v; };
 
 function App({ instalador }) {
-  usaEstado(); const [a, b] = usaRuta(), [m, sm] = useState(null), [ins, si] = useState(instalador.e), ancho = usaAncho('(min-width: 1100px)'), [, rs] = useState(0);
-  useEffect(() => { cuandoMatch(l => setTimeout(() => sm(l), 340)); instalador.f = si; return alSync(() => rs(x => x + 1)); }, []);
+  usaEstado(); const [a, b] = usaRuta(), [m, sm] = useState(null), [ins, si] = useState(instalador.e), ancho = usaAncho('(min-width: 1100px)'), [, rs] = useState(0), [luego, sl] = useState(false);
+  useEffect(() => { cuandoMatch(l => setTimeout(() => sm(l), 340)); N.cuandoDieta(() => aviso(`${nom('pb')} eligió su dieta`, ['Ver', () => ir('#/dieta')])); instalador.f = si; return alSync(() => rs(x => x + 1)); }, []);
   useEffect(() => { scrollTo(0, 0); const h = document.querySelector('main h1'); document.title = h ? h.textContent : 'Nuestro viaje'; }, [a, a === 'b' ? b : a === 'viaje' || a === 'ruta' ? b : '']);
   const instalar = ins ? async () => { ins.prompt(); const r = await ins.userChoice; if (r.outcome === 'accepted') si(null); } : null;
-  const P = { '': () => <Inicio instalar={instalar} />, viaje: () => <Dia id={b} Mapa={ancho ? MapaDia : null} />, b: () => <PaginaBloque id={b} key={b} />, cartas: () => <Baraja />, ruta: () => <RutaFinal dia={b} />, mapa: () => <Mapa dia={b} />, comer: () => <Comer sub={b} />, bares: () => <Bares />, gratis: () => <Gratis />, compras: () => <Compras />, yenes: () => <Yenes />, frases: () => <Frases sub={b} />, listas: () => <Listas />, reservas: () => <Reservas sub={b} />, salas: () => <Salas />, evitar: () => <Evitar />, guias: () => <Guias />, sos: () => <Sos />, ajustes: () => <Ajustes instalar={instalar} /> };
+  const P = { '': () => <Inicio instalar={instalar} />, viaje: () => <Dia id={b} Mapa={ancho ? MapaDia : null} />, b: () => <PaginaBloque id={b} key={b} />, cartas: () => <Baraja />, ruta: () => <RutaFinal dia={b} />, mapa: () => <Mapa dia={b} />, comer: () => <Comer sub={b} />, bares: () => <Bares />, gratis: () => <Gratis />, compras: () => <Compras />, yenes: () => <Yenes />, frases: () => <Frases sub={b} />, listas: () => <Listas />, reservas: () => <Reservas sub={b} />, salas: () => <Salas />, evitar: () => <Evitar />, guias: () => <Guias />, sos: () => <Sos />, ajustes: () => <Ajustes instalar={instalar} />, dieta: () => <PaginaDieta de={b} key={E.yo} /> };
+  if (E.yo === 'pb' && !luego && !N.dieta()) return <div class="app sola"><main id="contenido"><PaginaDieta primera luego={() => { sl(true); scrollTo(0, 0); }} /></main><Avisos /><Tinta /></div>;
   const act = ['b', 'cartas', 'ruta'].includes(a) ? 'viaje' : a, q = porVotar(E.yo).length;
   return <div class={'app s-' + (a || 'inicio')}><a class="salta" href="#contenido" onClick={e => { e.preventDefault(); document.getElementById('contenido').focus(); }}>Ir al contenido</a>
     <nav class="navega" aria-label="Secciones"><a class="perfil-g" href="#/ajustes" aria-label={`Perfil de ${nom(E.yo)}. Ajustes`}><span class={'cara ' + E.yo}>{nom(E.yo)[0]}</span><i class={S.con ? 'on' : S.on ? 'mid' : ''} /></a>{NAV.map(([u, i, n]) => <a href={'#/' + u} class={act === u ? 'act' : ''} aria-current={act === u ? 'page' : undefined}><Ic n={i} s={24} /><span>{n}</span>{u === 'viaje' && q > 0 && <em>{q}</em>}</a>)}<span class="mas-n">{MAS.map(([u, i, n]) => <a href={'#/' + u} class={(u === 'ruta' ? a : act) === u ? 'act' : ''}><Ic n={i} s={22} /><span>{n}</span></a>)}</span></nav>

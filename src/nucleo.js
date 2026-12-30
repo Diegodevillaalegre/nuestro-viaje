@@ -1,5 +1,6 @@
 // Estado, cifrado y reglas del acuerdo. Este archivo no contiene datos del viaje.
 import { schnorr } from '@noble/curves/secp256k1';
+import { valida, vale as valeCon, resuelve } from './dieta.js';
 
 /* ---------- utilidades ---------- */
 const te = new TextEncoder(), td = new TextDecoder();
@@ -55,18 +56,25 @@ export function mezcla(a, b) {
   for (const m of MAPAS) for (const k in (b[m] || {})) { const x = b[m][k]; if (Array.isArray(x) && !vieja(m, x) && (!a[m][k] || ts(x) > ts(a[m][k]))) { a[m][k] = x; cambio = true; } }
   return cambio;
 }
-export const E = { doc: {}, yo: null, D: null, llaves: null, ver: 0 };
+export const E = { doc: {}, yo: null, D: null, D0: null, llaves: null, ver: 0 }; // D0: datos tal cual; D: con los textos ajustados a la dieta
 const oyentes = new Set();
 export const suscribe = f => (oyentes.add(f), () => oyentes.delete(f));
-export const avisa = () => { E.ver++; memo.clear(); oyentes.forEach(f => f()); };
+/* dieta: la elige pb, viaja en su documento como un dato más y solo cambia textos y avisos */
+export const dieta = () => { const x = E.doc.pb && E.doc.pb.c.dieta; return valida(x && x[0]); };
+export const vale = (q, D = dieta()) => valeCon(q, D);
+let fd = null, alDieta = () => {};
+export const cuandoDieta = f => { alDieta = f; };
+const ajusta = () => { const D = dieta(), f = JSON.stringify(D); if (f === fd) return; fd = f; E.D = resuelve(E.D0, D); };
+export const avisa = () => { ajusta(); E.ver++; memo.clear(); oyentes.forEach(f => f()); };
 let alGuardar = () => {};
 export const cuandoGuarda = f => { alGuardar = f; };
 export function carga(D) {
-  E.D = D; E.yo = lee('yo');
+  E.D = E.D0 = D; E.yo = lee('yo');
   const limpia = !!D.desde && lee('desde') !== D.desde; // primera vez que se abre después de partir de cero
   for (const p of ['pa', 'pb']) { E.doc[p] = vacio(p); const g = lee('doc.' + p); if (g) { mezcla(E.doc[p], g); if (limpia) guarda('doc.' + p, E.doc[p]); } }
   if (limpia) { borra('rutaAbierta'); guarda('desde', D.desde); }
   const h = D.hechos; if (h) for (const k in h.c) if (!E.doc[h.quien].c[k]) E.doc[h.quien].c[k] = [h.c[k], h.ts];
+  fd = null; ajusta();
 }
 export const otro = p => (p === 'pa' ? 'pb' : 'pa');
 export const nom = p => E.D.cfg.p[p].n;
@@ -82,8 +90,8 @@ export function ponVarios(l) {
 }
 export function recibe(p, doc) { // llega el documento de una persona desde otro teléfono
   if (!E.doc[p] || !doc) return false;
-  const antes = cerrados(), c = mezcla(E.doc[p], doc);
-  if (c) { guarda('doc.' + p, E.doc[p]); avisa(); revisa(antes); }
+  const antes = cerrados(), da = fd, c = mezcla(E.doc[p], doc);
+  if (c) { guarda('doc.' + p, E.doc[p]); avisa(); revisa(antes); if (da !== fd && E.yo === 'pa') alDieta(); }
   return c;
 }
 // valor más nuevo entre las dos personas
@@ -101,6 +109,8 @@ export const opciones = b => recuerda('op' + b.id, () => {
   const ideas = []; for (const p of ['pa', 'pb']) for (const k in E.doc[p].i) { const [o] = E.doc[p].i[k]; if (o && o.b === b.id) ideas.push({ ...o, id: k, de: p, sc: 'regalo', idea: 1 }); }
   return [...b.o, ...ideas];
 });
+// la primera que pb puede comer; si no es comida, la primera
+export const recomendada = b => b.o.find(o => vale(o.q) !== 0) || b.o[0];
 export const ocupadoPor = b => { for (const x of b.d.items) if (x.t === 'voto' && x.id !== b.id) { const c = cierre({ ...x, d: b.d }); if (c.op && c.op.ocupa === b.id) return { op: c.op, bl: x.id }; } return null; };
 // estado: 'match' | 'acuerdo' | 'sorpresa' | 'ocupado' | 'empate' | 'choque' | 'abierto'
 export const cierre = b => recuerda('ci' + b.id, () => {

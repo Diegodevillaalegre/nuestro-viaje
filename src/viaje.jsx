@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as N from './nucleo.js';
-import { E, yen, aClp, clp, voto, cierre, bloque, bloques, opciones, cerrado, modo, pon, ponVarios, nom, otro, junto, fecha, kanjiFecha, gmaps, gruta, vias, aLugar, avance, diaCerrado, porVotar, signo } from './nucleo.js';
+import { E, yen, aClp, clp, voto, cierre, bloque, bloques, opciones, cerrado, modo, pon, ponVarios, nom, otro, junto, fecha, kanjiFecha, gmaps, gruta, vias, aLugar, avance, diaCerrado, porVotar, signo, vale } from './nucleo.js';
+import { porque } from './dieta.js';
 import { planDia, aHora, aMin } from './plan.js';
 import { Ic, Ume, Arte, Mini, Voto, Notas, Precio, Ext, Plegar, Hoja, aviso, copia, vibra, ir, quieto, Noren, habla, RutaG } from './ui.jsx';
 import { svg } from './escenas.js';
@@ -71,7 +72,7 @@ export function EnDia({ x }) {
   const b = bloque(x.id), c = cierre(b), yo = E.yo, ops = opciones(b), mios = ops.filter(o => voto(yo, b.id, o.id) !== undefined).length, su = ops.filter(o => voto(otro(yo), b.id, o.id) !== undefined).length;
   const u = '#/b/' + b.id;
   if (c.e === 'sorpresa' && c.quien !== yo) return <a class="blq sorpresa" href={u}><Mini tapa /><span><h3>Carta sorpresa de {nom(c.quien)}</h3><p>{c.pista || 'Confíen: ya está todo pensado.'}</p></span></a>;
-  if (c.op) return <a class="blq cerrado" href={u}><Mini k={c.op.sc} /><span class="bt"><small>{b.m}</small><h3>{c.op.n}</h3><p>{c.op.z}{c.op.y !== undefined && <>, <Precio y={c.op.y} chico /></>}</p>{x.movido > 5 && <p class="mov">Empieza {x.movido} min más tarde por el traslado.</p>}</span><Hanko c={c} /></a>;
+  if (c.op) return <a class="blq cerrado" href={u}><Mini k={c.op.sc} /><span class="bt"><small>{b.m}</small><h3>{c.op.n}</h3><p>{c.op.z}{c.op.y !== undefined && <>, <Precio y={c.op.y} chico /></>}</p>{x.movido > 5 && <p class="mov">Empieza {x.movido} min más tarde por el traslado.</p>}{vale(c.op.q) === 0 && <p class="mov d-ojo"><Ic n="alerta" s={16} />{porque(c.op.q)}: no calza con la dieta de {nom('pb')}.</p>}</span><Hanko c={c} /></a>;
   const est = c.e === 'empate' ? 'Empate: desempaten' : c.e === 'choque' ? 'Sin acuerdo: busquen otra idea' : mios === ops.length ? `Falta que vote ${nom(otro(yo))}` : mios ? `Te faltan ${ops.length - mios} de ${ops.length}` : `${ops.length} cartas por votar`;
   return <a class="blq abierto" href={u}><span class="abanico">{ops.slice(0, 5).map((o, i) => <Mini k={o.sc} key={o.id} />)}</span><span class="bt"><h3>{b.m}</h3><p>{est}</p>{su > 0 && mios < ops.length && <p class="mov">{nom(otro(yo))} ya votó {su} {su === 1 ? 'carta' : 'cartas'}.</p>}</span><span class="boton">Elegir</span></a>;
 }

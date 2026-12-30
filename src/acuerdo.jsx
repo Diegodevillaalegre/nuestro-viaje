@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import * as N from './nucleo.js';
-import { E, yen, aClp, clp, voto, cierre, bloque, bloques, opciones, cerrado, modo, pon, ponVarios, nom, otro, junto, fecha, kanjiFecha, gmaps, gruta, vias, avance, porVotar, signo, SIGNOS } from './nucleo.js';
+import { E, yen, aClp, clp, voto, cierre, bloque, bloques, opciones, cerrado, modo, pon, ponVarios, nom, otro, junto, fecha, kanjiFecha, gmaps, gruta, vias, avance, porVotar, signo, SIGNOS, recomendada, vale } from './nucleo.js';
+import { ChipD } from './platos.jsx';
 import { planDia, aHora, aMin } from './plan.js';
 import { Ic, Ume, Arte, Mini, Voto, Notas, Precio, Ext, Plegar, Hoja, aviso, copia, vibra, ir, quieto, Noren } from './ui.jsx';
 import { planDe, Pasos, Via, Hanko, Hanamaru, Estampa, Linea, modoN, razon, dirDe, Traslado, Fijo } from './viaje.jsx';
@@ -17,8 +18,9 @@ export function Opcion({ b, o, rec, ver, onVer }) {
     <div class="op-t"><h3>{o.n}</h3>{o.jp && <p class="jp" lang="ja">{o.jp}</p>}{o.d && <p>{o.d}</p>}
       {(o.pro || o.con) && <ul class="pc">{o.pro && <li class="pro"><Ic n="mas" s={16} />{o.pro}</li>}{o.con && <li class="con"><Ic n="menos" s={16} />{o.con}</li>}</ul>}
       <p class="datos">{o.y !== undefined && <Precio y={o.y} />}{o.z && <span><Ic n="gps" s={16} />{o.z}</span>}{o.h && <span><Ic n="reloj" s={16} />{o.h[0]} a {o.h[1]}</span>}</p>
+      <ChipD q={o.q} />
       <Llegar b={b} o={o} />
-      {(o.in || o.v || o.p) && <Plegar t={o.in ? 'Cómo es la visita' : 'Dónde comer cerca'}>{o.in && <ol class="pasos">{o.in.map(x => <li>{x}</li>)}</ol>}{o.v && <p><b>Vegetal:</b> {o.v}</p>}{o.p && <p><b>Pescado:</b> {o.p}</p>}</Plegar>}
+      {(o.in || o.v || o.p) && <Plegar t={o.in ? 'Cómo es la visita' : 'Dónde comer cerca'}>{o.in && <ol class="pasos">{o.in.map(x => <li>{x}</li>)}</ol>}{o.v && <p><b>Vegetal:</b> {o.v}</p>}{o.p && <p><b>{vale('a/p/m') === 0 ? `Pescado, solo para ${nom('pa')}:` : 'Pescado:'}</b> {o.p}</p>}</Plegar>}
       <div class="enl cl">{o.g && <Ext u={gmaps(o)}>Google Maps</Ext>}{R && <a href={'#/reservas/' + R.id}><Ic n="ticket" s={16} />Se reserva</a>}{o.u && <Ext u={o.u}>Enlace</Ext>}{(o.lk || []).map(([n, u]) => <Ext u={u}>{n}</Ext>)}</div>
       {!['ocupado'].includes(c.e) && <><Notas b={b} o={o} onVota={v => pon('v', b.id + ':' + o.id, v)} />
         <p class="suvoto"><Voto p={ot} v={su} tapado={tap} onVer={onVer} /> <span>{su === undefined ? `${nom(ot)} todavía no la ve.` : tap ? `${nom(ot)} ya votó. Vota tú primero, o toca el ojo.` : `${nom(ot)}: ${signo(su, ot).n.toLowerCase()}.`}</span></p>
@@ -53,7 +55,7 @@ export function PaginaBloque({ id }) {
     {c.e === 'choque' && <div class="panel emp"><h2>Sin acuerdo</h2><p>Cada opción tiene al menos un “no”. Cambien un voto o agreguen una idea propia.</p></div>}
     {c.e === 'abierto' && <div class="panel"><p>{c.reabierta ? 'Reabierta. Cambien un voto para volver a cerrarla.' : c.falta.length === 2 ? 'Se cierra sola si a los dos les encanta la misma, o cuando ambos terminen de votar.' : `Falta que termine ${nom(c.falta[0])}.`}{es14 ? E.D.cfg.tx.libre : ''}</p></div>}
     {!oculta && <>{c.e !== 'ocupado' && <Tabla b={b} ver={ver} />}
-      <div class="ops">{ops.map((o, j) => <Opcion b={b} o={o} key={o.id} rec={j === 0 && !es14} ver={ver} onVer={() => sv(true)} />)}</div>
+      <div class="ops">{ops.map((o, j) => <Opcion b={b} o={o} key={o.id} rec={o === recomendada(b) && !es14} ver={ver} onVer={() => sv(true)} />)}</div>
       <div class="fila fin"><button class="boton claro" onClick={() => sh('idea')}><Ic n="mas" s={18} />Agregar nuestra idea</button>{!c.op && !jk && c.e !== 'ocupado' && <button class="boton claro" onClick={() => sh('sorp')}><Ic n="regalo" s={18} />Usar mi carta sorpresa</button>}</div></>}
     {sig && <a class="boton ancho" href={'#/b/' + sig.id}>Siguiente: {sig.m.toLowerCase()}, {fecha(sig.d.f, 1)}</a>}
     {hoja === 'idea' && <IdeaPropia b={b} cierra={() => sh(null)} />}{hoja === 'sorp' && <CartaSorpresa b={b} cierra={() => sh(null)} />}</div>;
@@ -73,7 +75,7 @@ export function Baraja() {
   const mueve = e => { if (!g.current) return; const x = e.clientX - g.current.x, y = e.clientY - g.current.y, m = Math.hypot(x, y); const c = el.current; c.style.transform = `translate(${x}px,${y}px) rotate(${x / 22}deg)`; c.style.transition = 'none'; c.dataset.v = m > 40 ? lado(x, y) : ''; g.current.f = [x, y, m]; };
   const suelta = () => { if (!g.current) return; const f = g.current.f; g.current = null; const c = el.current; c.style.transition = ''; if (f && f[2] > 95) { c.dataset.v = ''; c.style.transform = ''; vota(lado(f[0], f[1])); } else { c.style.transform = ''; c.dataset.v = ''; } };
   const c = cierre(b), quedan = porVotar(yo), sig = quedan.find(x => x.id !== b.id);
-  const carta = (o, cl, p = {}) => <div class={'naipe ' + cl} key={o.id} {...p}><div class="n-a"><Arte k={o.sc} />{o === ops[0] && b.d.id !== E.D.cfg.libre && <span class="rec">Recomendada</span>}</div><div class="n-t"><h2>{o.n}</h2><p>{o.d}</p><ul class="pc"><li class="pro"><Ic n="mas" s={16} />{o.pro}</li><li class="con"><Ic n="menos" s={16} />{o.con}</li></ul><p class="datos">{o.y !== undefined && <Precio y={o.y} />}{o.z && <span><Ic n="gps" s={16} />{o.z}</span>}</p></div><span class="marca" aria-hidden="true" /></div>;
+  const carta = (o, cl, p = {}) => <div class={'naipe ' + cl} key={o.id} {...p}><div class="n-a"><Arte k={o.sc} />{o === recomendada(b) && b.d.id !== E.D.cfg.libre && <span class="rec">Recomendada</span>}</div><div class="n-t"><h2>{o.n}</h2><p>{o.d}</p><ul class="pc"><li class="pro"><Ic n="mas" s={16} />{o.pro}</li><li class="con"><Ic n="menos" s={16} />{o.con}</li></ul><p class="datos">{o.y !== undefined && <Precio y={o.y} />}{o.z && <span><Ic n="gps" s={16} />{o.z}</span>}</p><ChipD q={o.q} /></div><span class="marca" aria-hidden="true" /></div>;
   return <div class="baraja"><header><a class="redondo" href={'#/viaje/' + b.d.id} aria-label="Salir"><Ic n="cruz" /></a><div><h1>{b.m}</h1><p>{fecha(b.d.f, 1)}, desde las {b.h[0]}</p></div><span role="img" class="puntos" aria-label={`Carta ${Math.min(n + 1, ops.length)} de ${ops.length}`}>{ops.map((o, i) => <i class={i < n ? 'x' : i === n ? 'y' : ''} />)}</span></header>
     {top || fuera ? <><div class="mesa">{q.filter(o => o !== top && (!fuera || o.id !== fuera.id)).slice(0, 2).map((o, i) => <div class={'naipe atras a' + (i + 1)} key={'z' + i}><Ume s={90} f="#fffffc" /></div>)}
       {top && <div ref={el} class="agarra" onPointerDown={baja} onPointerMove={mueve} onPointerUp={suelta} onPointerCancel={suelta}>{carta(top, 'frente')}</div>}
@@ -97,7 +99,7 @@ export function Match({ l, cierra }) {
 
 /* ---------- completar con lo recomendado, salvo el día libre ---------- */
 export function completa() {
-  const l = []; for (const b of bloques()) { if (cerrado(b) || b.d.id === E.D.cfg.libre) continue; const V = opciones(b).map(o => ({ o, a: voto('pa', b.id, o.id), c: voto('pb', b.id, o.id) })).filter(x => x.a !== 0 && x.c !== 0); const p = x => (x.a || 0) + (x.c || 0); const m = V.sort((x, y) => p(y) - p(x))[0]; l.push(['k', b.id, (m ? m.o : b.o[0]).id]); }
+  const l = []; for (const b of bloques()) { if (cerrado(b) || b.d.id === E.D.cfg.libre) continue; const V = opciones(b).map(o => ({ o, a: voto('pa', b.id, o.id), c: voto('pb', b.id, o.id) })).filter(x => x.a !== 0 && x.c !== 0 && (vale(x.o.q) !== 0 || x.c > 0)); const p = x => (x.a || 0) + (x.c || 0) - ({ 1: .3, [-1]: .6 }[vale(x.o.q)] || 0); const m = V.sort((x, y) => p(y) - p(x))[0]; l.push(['k', b.id, (m ? m.o : recomendada(b)).id]); }
   for (const w of vias()) if (!modo(w.id)) l.push(['t', w.id, w.o[0].id]);
   if (l.length) ponVarios(l); return l.length;
 }
