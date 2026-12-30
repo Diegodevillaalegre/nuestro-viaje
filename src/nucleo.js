@@ -48,9 +48,11 @@ export async function dessella(ks, u) {
 const MAPAS = ['v', 't', 'k', 'c', 'i', 's', 'n'];
 const vacio = p => ({ p, v: {}, t: {}, k: {}, c: {}, i: {}, s: {}, n: {} });
 const ts = e => e[e.length - 1];
+// Votos, traslados, acuerdos y sorpresas parten de cero en D.desde: lo anterior no cuenta, venga del teléfono, del otro o de un repetidor
+const DECIDE = ['v', 't', 'k', 's'], vieja = (m, x) => DECIDE.includes(m) && ts(x) < (E.D.desde || 0);
 export function mezcla(a, b) {
   let cambio = false;
-  for (const m of MAPAS) for (const k in (b[m] || {})) if (Array.isArray(b[m][k]) && (!a[m][k] || ts(b[m][k]) > ts(a[m][k]))) { a[m][k] = b[m][k]; cambio = true; }
+  for (const m of MAPAS) for (const k in (b[m] || {})) { const x = b[m][k]; if (Array.isArray(x) && !vieja(m, x) && (!a[m][k] || ts(x) > ts(a[m][k]))) { a[m][k] = x; cambio = true; } }
   return cambio;
 }
 export const E = { doc: {}, yo: null, D: null, llaves: null, ver: 0 };
@@ -61,14 +63,15 @@ let alGuardar = () => {};
 export const cuandoGuarda = f => { alGuardar = f; };
 export function carga(D) {
   E.D = D; E.yo = lee('yo');
-  for (const p of ['pa', 'pb']) { E.doc[p] = vacio(p); const g = lee('doc.' + p); if (g) mezcla(E.doc[p], g); }
-  const pr = D.previos; for (const k in pr.v) if (!E.doc[pr.quien].v[k]) E.doc[pr.quien].v[k] = [pr.v[k], pr.ts];
-  for (const m of ['t', 'c']) for (const k in (pr[m] || {})) if (!E.doc[pr.quien][m][k]) E.doc[pr.quien][m][k] = [pr[m][k], pr.ts];
+  const limpia = !!D.desde && lee('desde') !== D.desde; // primera vez que se abre después de partir de cero
+  for (const p of ['pa', 'pb']) { E.doc[p] = vacio(p); const g = lee('doc.' + p); if (g) { mezcla(E.doc[p], g); if (limpia) guarda('doc.' + p, E.doc[p]); } }
+  if (limpia) { borra('rutaAbierta'); guarda('desde', D.desde); }
+  const h = D.hechos; if (h) for (const k in h.c) if (!E.doc[h.quien].c[k]) E.doc[h.quien].c[k] = [h.c[k], h.ts];
 }
 export const otro = p => (p === 'pa' ? 'pb' : 'pa');
 export const nom = p => E.D.cfg.p[p].n;
 let ult = 0;
-const ahora = () => (ult = Math.max(Date.now(), ult + 1));
+const ahora = () => (ult = Math.max(Date.now(), ult + 1, E.D.desde || 0));
 export function pon(m, k, ...v) {
   const antes = cerrados();
   E.doc[E.yo][m][k] = [...v, ahora()]; guarda('doc.' + E.yo, E.doc[E.yo]); alGuardar(E.yo); avisa(); revisa(antes);
