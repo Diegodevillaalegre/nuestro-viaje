@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as N from './nucleo.js';
 import { E, yen, aClp, clp, voto, cierre, bloque, bloques, opciones, cerrado, modo, pon, ponVarios, nom, otro, junto, fecha, kanjiFecha, gmaps, gruta, vias, aLugar, avance, diaCerrado, porVotar, signo } from './nucleo.js';
 import { planDia, aHora, aMin } from './plan.js';
-import { Ic, Ume, Arte, Mini, Voto, Notas, Precio, Ext, Plegar, Hoja, aviso, copia, vibra, ir, quieto, Noren, habla } from './ui.jsx';
+import { Ic, Ume, Arte, Mini, Voto, Notas, Precio, Ext, Plegar, Hoja, aviso, copia, vibra, ir, quieto, Noren, habla, RutaG } from './ui.jsx';
 import { svg } from './escenas.js';
 
 /* ---------- plan calculado ---------- */
@@ -41,16 +41,19 @@ export function Pasos({ a, t }) {
 }
 const Tira = ({ a }) => <span class="tira">{a.legs.filter(g => g.m === 'tren' || g.m === 'taxi' || (g.m === 'pie' && (g.min > 5 || a.id === 'pie'))).map((g, i) => <>{i > 0 && <i />}{g.m === 'tren' ? <Linea g={g} /> : <Ic n={g.m === 'taxi' ? 'taxi' : 'pie'} s={18} />}</>)}</span>;
 
+// si el traslado va a una carta sorpresa, o sale de ella, dice quién la eligió
+export const oculto = x => { const s = N.secreta(x.av) || N.secreta(x.dv); return s ? s.quien : null; };
+
 /* ---------- traslado automático ---------- */
 export function Traslado({ t, abierto }) {
-  if (t.lejos) return <details class="tras" open={abierto}><summary><span class="th">{aHora(t.sale)}</span><span class="tq"><b>{t.vuelta ? 'Volver' : 'Ir'} {t.vuelta ? 'al depto' : 'a ' + t.a.n.split(':')[0]}</b><small>{Math.floor(t.min / 60)} h {t.min % 60} min, {yen(t.lejos.y)} los dos</small></span><Ic n="abajo" s={18} /></summary><div class="tc"><ol class="pasos">{(t.vuelta ? [...t.lejos.p].reverse().map(x => 'De vuelta: ' + x) : t.lejos.p).map(x => <li>{x}</li>)}</ol><Ext u={gruta(dirDe(t.de), dirDe(t.a))}>Ver ruta en Google Maps</Ext></div></details>;
+  if (t.lejos) return <details class="tras" open={abierto}><summary><span class="th">{aHora(t.sale)}</span><span class="tq"><b>{t.vuelta ? 'Volver' : 'Ir'} {t.vuelta ? 'al depto' : 'a ' + t.a.n.split(':')[0]}</b><small>{Math.floor(t.min / 60)} h {t.min % 60} min, {yen(t.lejos.y)} los dos</small></span><Ic n="abajo" s={18} /></summary><div class="tc"><ol class="pasos">{(t.vuelta ? [...t.lejos.p].reverse().map(x => 'De vuelta: ' + x) : t.lejos.p).map(x => <li>{x}</li>)}</ol><RutaG a={dirDe(t.de)} b={dirDe(t.a)} /></div></details>;
   const s = t.sel;
   return <details class={'tras' + (t.choque ? ' justo' : '')} open={abierto}><summary><span class="th">{aHora(t.sale)}</span><span class="tq"><b>{t.vuelta ? 'Volver al depto' : 'Ir ' + aLugar(t.a.n)}</b><small><Tira a={s} /> {s.min} min{s.yen ? `, ${yen(costo2(s))} los dos` : ''}</small></span><Ic n="abajo" s={18} /></summary>
     <div class="tc">
       <p class="raz"><Ume s={16} f="var(--shu)" /> {t.sel === t.rec ? razon(t) : `Lo recomendado era ${modoN(t.rec).toLowerCase()}: ${razon({ ...t, sel: t.rec })}`}</p>
       {t.alts.length > 1 && <div class="alts" role="radiogroup" aria-label="Cómo ir">{t.alts.map(a => <button role="radio" aria-checked={a === s} class={a === s ? 'si' : ''} onClick={() => pon('t', t.id, a.id)}><b>{a.id === 'tren2' ? 'Con menos cambios' : modoN(a)}</b><span>{a.min} min</span><span>{a.yen ? yen(costo2(a)) : 'gratis'}</span>{a === t.rec && <em>recomendado</em>}</button>)}</div>}
       <Pasos a={s} t={t} />
-      <Ext u={gruta(dirDe(t.de), dirDe(t.a), s.id)}>Ver ruta real en Google Maps</Ext>
+      <RutaG a={dirDe(t.de)} b={dirDe(t.a)} m={s.id} />
       <p class="nota-c">Tiempos y tarifas calculados sin internet; confirmen la hora exacta del tren en Google Maps.</p>
     </div></details>;
 }
@@ -60,7 +63,7 @@ export const Via = ({ x }) => <div class={'via' + (x.listo ? ' listo' : '')}><h3
   {!x.listo && <p>Elijan cómo ir. Lo puede decidir cualquiera de los dos.</p>}
   <div class="viaops" role="radiogroup" aria-label={x.n}>{x.o.map((o, i) => <button role="radio" aria-checked={x.listo && x.sel === o} class={x.listo && x.sel === o ? 'si' : ''} onClick={() => { vibra(15); pon('t', x.id, o.id); }}><Ic n={o.ic} /><span><b>{o.n}</b><small>{o.min} min, {yen(o.y)} los dos{i === 0 ? ', recomendado' : ''}</small></span></button>)}</div>
   <p class="raz"><Ume s={16} f="var(--shu)" /> {x.sel.q}</p>
-  <Plegar t="Paso a paso"><ol class="pasos">{x.sel.p.map(p => <li>{p}</li>)}</ol><Ext u={gruta(x.gde, x.ga, x.sel.ic === 'taxi' ? 'taxi' : '')}>Ver ruta real en Google Maps</Ext></Plegar></div>;
+  <Plegar t="Paso a paso"><ol class="pasos">{x.sel.p.map(p => <li>{p}</li>)}</ol><RutaG a={x.gde} b={x.ga} m={x.sel.ic === 'taxi' ? 'taxi' : ''} /></Plegar></div>;
 
 /* ---------- bloque dentro del día ---------- */
 const Sellos = ({ b, o }) => <span class="par"><Voto p="pa" v={voto('pa', b.id, o.id)} /><Voto p="pb" v={voto('pb', b.id, o.id)} /></span>;
@@ -80,13 +83,12 @@ export function Hilo({ d }) {
   const P = planDe(d), hoy = N.lee('_'), ahora = Date.now();
   return <ol class="hilo">{P.map((x, i) => {
     const h = x.t === 'tras' ? aHora(x.sale) : aHora(x.s);
-    if (x.t === 'tras') return <li class="it itras" key={x.id}><span class="nudo"><Ic n={x.lejos ? 'tren' : x.sel.id === 'pie' ? 'pie' : x.sel.id === 'taxi' ? 'taxi' : 'tren'} s={16} /></span>{oculto(d, x, i, P) ? <p class="mist">{nom(oculto(d, x, i, P))} sabe el camino.</p> : <Traslado t={x} />}</li>;
+    if (x.t === 'tras') return <li class="it itras" key={x.id}><span class="nudo"><Ic n={x.lejos ? 'tren' : x.sel.id === 'pie' ? 'pie' : x.sel.id === 'taxi' ? 'taxi' : 'tren'} s={16} /></span>{oculto(x) ? <p class="mist">{nom(oculto(x))} sabe el camino.</p> : <Traslado t={x} />}</li>;
     if (x.t === 'voto') return <li class={'it ivoto' + (cerrado(bloque(x.id)) ? ' ok' : '')} key={x.id}><time>{h}</time><span class="nudo gr">{cerrado(bloque(x.id)) ? <Ic n="check" s={16} /> : null}</span><EnDia x={x} /></li>;
     if (x.t === 'via') return <li class={'it ivia' + (x.listo ? ' ok' : '')} key={x.id}><time>{h}</time><span class="nudo gr">{x.listo ? <Ic n="check" s={16} /> : null}</span><Via x={x} /></li>;
     return <li class="it ifijo" key={x.h}><time>{h}{x.hz && <small>{x.hz}</small>}</time><span class="nudo"><Ic n={x.ic} s={16} /></span><Fijo x={x} d={d} /></li>;
   })}</ol>;
 }
-const oculto = (d, x, i, P) => { const v = [P[i + 1], P[i - 1]].filter(q => q && q.t === 'voto'); for (const q of v) { const c = cierre(bloque(q.id)); if (c.e === 'sorpresa' && c.quien !== E.yo) return c.quien; } return null; };
 export const Fijo = ({ x, d }) => <div class={'fijo-c' + (x.ok ? ' comprado' : '')}><h3>{x.n}{x.ok && <em>Comprado</em>}</h3><p>{x.d}</p>
   {x.tip && <Plegar t="Qué responder" c="osc"><ul>{x.tip.map(t => <li>{t}</li>)}</ul></Plegar>}
   <div class="enl">{x.r && <a href={'#/reservas/' + x.r}><Ic n="ticket" s={16} />{x.ok ? 'Ver entrada' : 'Reservar'}</a>}{x.alo && <a href={'#/reservas/' + x.alo}><Ic n="llave" s={16} />Dirección y claves</a>}{x.ir && <a href={'#/' + x.ir}><Ic n="der" s={16} />{{ salas: 'Salas con sus tarjetas', comer: 'Restoranes cerca' }[x.ir] || 'Ver listas'}</a>}{(x.lk || []).map(([n, u]) => <Ext u={u}>{n}</Ext>)}{x.g && x.ll && !x.alo && <Ext u={gmaps(x)}>Mapa</Ext>}</div></div>;

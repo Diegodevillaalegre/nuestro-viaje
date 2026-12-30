@@ -98,12 +98,12 @@ export const opciones = b => recuerda('op' + b.id, () => {
   const ideas = []; for (const p of ['pa', 'pb']) for (const k in E.doc[p].i) { const [o] = E.doc[p].i[k]; if (o && o.b === b.id) ideas.push({ ...o, id: k, de: p, sc: 'regalo', idea: 1 }); }
   return [...b.o, ...ideas];
 });
-export const ocupadoPor = b => { for (const x of b.d.items) if (x.t === 'voto' && x.id !== b.id) { const c = cierre({ ...x, d: b.d }); if (c.op && c.op.ocupa === b.id) return c.op; } return null; };
+export const ocupadoPor = b => { for (const x of b.d.items) if (x.t === 'voto' && x.id !== b.id) { const c = cierre({ ...x, d: b.d }); if (c.op && c.op.ocupa === b.id) return { op: c.op, bl: x.id }; } return null; };
 // estado: 'match' | 'acuerdo' | 'sorpresa' | 'ocupado' | 'empate' | 'choque' | 'abierto'
 export const cierre = b => recuerda('ci' + b.id, () => {
   const ops = opciones(b), de = id => ops.find(o => o.id === id);
   const s = junto('s', b.id); if (s && s[0]) return { e: 'sorpresa', op: de(s[0]), quien: E.doc.pa.s[b.id] === s ? 'pa' : 'pb', pista: s[1] };
-  if (b.d.items.some(x => x.t === 'voto' && x.id !== b.id && x.o.some(o => o.ocupa === b.id))) { const o = ocupadoPor(b); if (o) return { e: 'ocupado', por: o }; }
+  if (b.d.items.some(x => x.t === 'voto' && x.id !== b.id && x.o.some(o => o.ocupa === b.id))) { const o = ocupadoPor(b); if (o) return { e: 'ocupado', por: o.op, bl: o.bl }; }
   const k = junto('k', b.id); if (k && k[0] && de(k[0])) return { e: 'acuerdo', op: de(k[0]), fijado: 1 };
   const V = ops.map(o => ({ o, a: voto('pa', b.id, o.id), b: voto('pb', b.id, o.id) }));
   const listo = p => V.every(x => x[p] !== undefined);
@@ -119,6 +119,8 @@ export const cierre = b => recuerda('ci' + b.id, () => {
   const pt = x => (x.a + x.b) * 10 + Math.min(x.a, x.b), mx = Math.max(...ok.map(pt)), g = ok.filter(x => pt(x) === mx);
   return g.length === 1 ? { e: 'match', op: g[0].o } : { e: 'empate', ops: g.map(x => x.o) };
 });
+// carta sorpresa de la otra persona en ese bloque, o null
+export const secreta = id => { const b = id && bloque(id), c = b && cierre(b); return c && c.e === 'sorpresa' && c.quien !== E.yo ? c : null; };
 export const elegido = b => cierre(b.d ? b : bloque(b.id)).op || null;
 export const modo = id => { const t = junto('t', id); return t ? t[0] : undefined; };
 export const cerrado = b => { const e = cierre(b).e; return ['match', 'acuerdo', 'sorpresa', 'ocupado'].includes(e); };
@@ -150,4 +152,6 @@ export const kanjiFecha = f => { const d = new Date(f + 'T12:00:00Z'), n = d.get
 export const instante = (d, min, hz) => { const [y, m, n] = d.f.split('-').map(Number); return Date.UTC(y, m - 1, n, 0, min) - (hz ? -8 : d.u) * 3600000; };
 export const aLugar = n => n.startsWith('el ') ? 'al ' + n.slice(3) : 'a ' + n;
 export const gmaps = (o) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.g || o.jp || o.n) + (o.pid ? '&query_place_id=' + o.pid : '');
+// la misma ruta, para mostrarla dentro de la página
+export const gembed = (a, b, modo) => 'https://maps.google.com/maps?saddr=' + encodeURIComponent(a) + '&daddr=' + encodeURIComponent(b) + '&dirflg=' + (modo === 'pie' ? 'w' : modo === 'taxi' ? 'd' : 'r') + '&hl=es&output=embed';
 export const gruta = (a, b, modo) => 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(a) + '&destination=' + encodeURIComponent(b) + '&travelmode=' + (modo === 'pie' ? 'walking' : modo === 'taxi' ? 'driving' : 'transit');

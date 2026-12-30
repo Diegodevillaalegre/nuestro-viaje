@@ -7,7 +7,7 @@ import { planDe, Pasos, Via, Hanko, Hanamaru, Estampa, Linea, modoN, razon, dirD
 
 /* ---------- cómo se llega a una opción desde lo ya acordado ---------- */
 const llegada = (b, o) => { const P = planDia(b.d, { red: E.red, bases: E.bases, elegido: x => x.id === b.id ? o : N.elegido(x), modo }); return P.find(x => x.t === 'tras' && x.id === b.id + '<'); };
-const Llegar = ({ b, o }) => { const t = llegada(b, o); if (!t) return null; const s = t.sel; return <p class="llegar"><Ic n={t.lejos ? 'tren' : s.id === 'pie' ? 'pie' : s.id === 'taxi' ? 'taxi' : 'tren'} s={18} /><span>Desde {t.de.n}: {t.lejos ? `${Math.floor(t.min / 60)} h ${t.min % 60} min, ${yen(t.lejos.y)}` : `${s.min} min ${modoN(s) === 'A pie' ? 'a pie' : 'en ' + modoN(s).toLowerCase()}${s.yen ? ', ' + yen(Math.round(s.yen * 2)) : ''}`}</span></p>; };
+const Llegar = ({ b, o }) => { const t = llegada(b, o); if (!t) return null; const s = t.sel; return <p class="llegar"><Ic n={t.lejos ? 'tren' : s.id === 'pie' ? 'pie' : s.id === 'taxi' ? 'taxi' : 'tren'} s={18} /><span>Desde {N.secreta(t.dv) ? 'la sorpresa de ' + nom(N.secreta(t.dv).quien) : t.de.n}: {t.lejos ? `${Math.floor(t.min / 60)} h ${t.min % 60} min, ${yen(t.lejos.y)}` : `${s.min} min ${modoN(s) === 'A pie' ? 'a pie' : 'en ' + modoN(s).toLowerCase()}${s.yen ? ', ' + yen(Math.round(s.yen * 2)) : ''}`}</span></p>; };
 const GEN = { v: 'Todo vegetal', p: 'Pescado', m: 'Preguntar' };
 
 export function Opcion({ b, o, rec, ver, onVer }) {
@@ -46,7 +46,7 @@ export function PaginaBloque({ id }) {
   const oculta = c.e === 'sorpresa' && c.quien !== yo;
   return <div class="pag bloque"><a class="volver" href={'#/viaje/' + b.d.id}><Ic n="izq" s={18} />{b.d.n}</a>
     <header class="b-cab"><h1>{b.m}</h1><p>{fecha(b.d.f)}, {b.h[0]} a {b.h[1]}</p></header>
-    {c.e === 'ocupado' && <div class="panel"><p><b>{c.por.n}</b> ocupa también esta parte del día. Para elegir otra cosa, reabran la mañana.</p></div>}
+    {c.e === 'ocupado' && <div class="panel"><p><b>{N.secreta(c.bl) ? 'La carta sorpresa de ' + nom(N.secreta(c.bl).quien) : c.por.n}</b> ocupa también esta parte del día. Para elegir otra cosa, reabran la mañana.</p></div>}
     {oculta && <div class="panel sorp"><Mini tapa /><div><h2>Carta sorpresa de {nom(c.quien)}</h2><p>{c.pista || 'Sin pistas. Confíen.'}</p></div></div>}
     {c.op && !oculta && <div class="panel gan"><Hanko c={c} /><div><h2>{c.op.n}</h2><p>{c.e === 'sorpresa' ? `Tu carta sorpresa. ${nom(ot)} solo ve la hora${c.pista ? ' y tu pista' : ''}.` : c.perfecto ? 'Les encanta a los dos.' : c.fijado ? 'Lo acordaron.' : 'Es la que mejor les queda a los dos.'}</p></div><button class="boton claro" onClick={() => { if (c.e === 'sorpresa') pon('s', b.id, '', ''); else pon('k', b.id, ''); aviso('Partida reabierta'); }}>Reabrir</button></div>}
     {c.e === 'empate' && <div class="panel emp"><h2>Empate</h2><p>Les gustan por igual. Elijan una, o que decida la suerte.</p><div class="fila">{c.ops.map(o => <button class="boton claro" onClick={() => pon('k', b.id, o.id)}>{o.n}</button>)}<button class="boton" onClick={() => { vibra([20, 40, 20]); pon('k', b.id, c.ops[Math.floor(Math.random() * c.ops.length)].id); }}><Ic n="dado" s={18} />Sacar un omikuji</button></div></div>}

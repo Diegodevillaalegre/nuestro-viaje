@@ -4,7 +4,7 @@ import * as N from './nucleo.js';
 import { E, yen, aClp, clp, fx, lee, guarda, borra, pon, nom, otro, junto, fecha, gmaps, gruta, b64u, bonita } from './nucleo.js';
 import { S, alSync, enciende, apaga, paquete } from './sync.js';
 import { Ic, Ume, Arte, Ext, Plegar, Hoja, Cabeza, aviso, copia, habla, vibra, ir } from './ui.jsx';
-import { reservaActiva, reservaHecha, ics, baja, Taxista } from './final.jsx';
+import { reservaActiva, reservaHecha, reservaSecreta, ics, baja, Taxista } from './final.jsx';
 import { faltan, cuando, enChile, Fichas, pendientes } from './secciones.jsx';
 
 /* ---------- listas ---------- */
@@ -30,7 +30,7 @@ export function Reservas({ sub }) {
   const [tx, st] = useState(null), D = E.D;
   useEffect(() => { if (sub) { const e = document.getElementById('r-' + sub); if (e) { e.scrollIntoView({ block: 'start' }); e.classList.add('foco'); setTimeout(() => e.classList.remove('foco'), 2200); } } }, [sub]);
   const R = [...D.reservas].sort((a, b) => (a.listo ? 1 : 0) - (b.listo ? 1 : 0) || (a.d < b.d ? -1 : 1)), act = R.filter(reservaActiva), res = R.filter(r => !reservaActiva(r));
-  const Item = ({ r }) => { const h = reservaHecha(r), hasta = r.hasta && enChile(r.d) < Date.now(), t = enChile(hasta ? r.hasta : r.d); return <li class={'reserva' + (h ? ' ok' : '')} id={'r-' + r.id}><div class="r-c"><h3>{r.n}</h3>{r.listo ? <em>Comprado</em> : h ? <em>Reservado</em> : <em class="p">{cuando(hasta ? r.hasta : r.d)}, {faltan(t)}</em>}</div><p>{r.pref}</p><p class="meta"><span>{r.lim}</span><span>{r.pr}</span></p>{(h || r.listo) && <Nota k={'r:' + r.id} p="Código o dato para recordar" />}<div class="enl cl">{r.u && <Ext u={r.u} c="boton">{h ? 'Ver reserva' : 'Reservar'}</Ext>}{r.g && <Ext u={gmaps(r)}>{r.u ? 'Google Maps' : 'Teléfono y web en Google Maps'}</Ext>}{(r.lk || []).map(([n, u]) => <Ext u={u}>{n}</Ext>)}{!r.listo && <button onClick={() => { vibra(12); pon('c', 'r:' + r.id, h ? 0 : 1); }}><Ic n={h ? 'cruz' : 'check'} s={16} />{h ? 'Marcar pendiente' : 'Ya está reservado'}</button>}</div></li>; };
+  const Item = ({ r }) => { const h = reservaHecha(r) && !reservaSecreta(r), hasta = r.hasta && enChile(r.d) < Date.now(), t = enChile(hasta ? r.hasta : r.d); return <li class={'reserva' + (h ? ' ok' : '')} id={'r-' + r.id}><div class="r-c"><h3>{r.n}</h3>{r.listo ? <em>Comprado</em> : h ? <em>Reservado</em> : <em class="p">{cuando(hasta ? r.hasta : r.d)}, {faltan(t)}</em>}</div><p>{r.pref}</p><p class="meta"><span>{r.lim}</span><span>{r.pr}</span></p>{(h || r.listo) && <Nota k={'r:' + r.id} p="Código o dato para recordar" />}<div class="enl cl">{r.u && <Ext u={r.u} c="boton">{h ? 'Ver reserva' : 'Reservar'}</Ext>}{r.g && <Ext u={gmaps(r)}>{r.u ? 'Google Maps' : 'Teléfono y web en Google Maps'}</Ext>}{(r.lk || []).map(([n, u]) => <Ext u={u}>{n}</Ext>)}{!r.listo && <button onClick={() => { vibra(12); pon('c', 'r:' + r.id, h ? 0 : 1); }}><Ic n={h ? 'cruz' : 'check'} s={16} />{h ? 'Marcar pendiente' : 'Ya está reservado'}</button>}</div></li>; };
   const alarmas = () => baja('Fechas del viaje.ics', 'text/calendar', ics(pendientes().map(x => ({ id: 'f' + x.k, n: x.n, d: x.d, s: x.t, e: x.t + 1800000, a: [1440, 15] })), 'Fechas del viaje'));
   return <div class="pag"><Cabeza t="Reservas y arriendos" d="Fechas en hora de Chile, con sus preferencias ya anotadas." k="ticket" col="#EF7A1A" tinta="#17234A" />
     <div class="fila"><button class="boton claro" onClick={alarmas}><Ic n="cal" s={18} />Pasar las fechas límite al calendario</button></div>

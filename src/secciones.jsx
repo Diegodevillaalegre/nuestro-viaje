@@ -3,7 +3,7 @@ import * as N from './nucleo.js';
 import { E, yen, aClp, clp, fx, lee, guarda, pon, nom, otro, junto, fecha, gmaps, avance, porVotar, bloques, cerrado, instante, diaCerrado, sintonia, cierre, bloque } from './nucleo.js';
 import { aHora } from './plan.js'; import { km } from './ruta.js';
 import { Ic, Ume, Arte, Mini, Ext, Plegar, Hoja, Cabeza, aviso, copia, habla, vibra, ir, usaEstado } from './ui.jsx';
-import { planDe, Libreta, diaHoy, Estampa } from './viaje.jsx';
+import { planDe, Libreta, diaHoy, Estampa, oculto } from './viaje.jsx';
 import { Medidor, reservaActiva, reservaHecha, ics, baja, Taxista } from './final.jsx';
 
 const DIA = 86400000;
@@ -22,7 +22,7 @@ export function Tablero() {
   const s = Date.parse(E.D.cfg.salida), f = Date.parse(E.D.cfg.fin), id = diaHoy(); let A, B;
   if (t < s && !id) { const h = Math.floor((s - t) / 3600000), d = Math.floor(h / 24); A = E.D.cfg.ida; B = d ? `Faltan ${d} ${d === 1 ? 'día' : 'días'} y ${h % 24} h` : `Faltan ${h} horas`; }
   else if (id && t < f) {
-    const d = E.D.dias.find(x => x.id === id), P = planDe(d).map(x => ({ x, a: instante(d, x.t === 'tras' ? x.sale : x.s, x.hz), n: x.t === 'tras' ? (x.vuelta ? 'Volver al depto' : 'Salir ' + N.aLugar(x.a.n)) : x.t === 'voto' ? (x.op ? (cierre(bloque(x.id)).e === 'sorpresa' && cierre(bloque(x.id)).quien !== E.yo ? 'Carta sorpresa' : x.op.n) : x.m) : x.n, h: aHora(x.t === 'tras' ? x.sale : x.s) }));
+    const d = E.D.dias.find(x => x.id === id), P = planDe(d).map(x => ({ x, a: instante(d, x.t === 'tras' ? x.sale : x.s, x.hz), n: x.t === 'tras' ? (oculto(x) ? nom(oculto(x)) + ' sabe el camino' : x.vuelta ? 'Volver al depto' : 'Salir ' + N.aLugar(x.a.n)) : x.t === 'voto' ? (x.op ? (N.secreta(x.id) ? 'Carta sorpresa' : x.op.n) : x.m) : x.n, h: aHora(x.t === 'tras' ? x.sale : x.s) }));
     const i = P.findIndex(p => p.a > t), ah = P[(i < 0 ? P.length : i) - 1], sg = P[i];
     A = ['Ahora', ah ? ah.h : '', ah ? ah.n : 'Buenos días']; B = sg ? `Sigue ${sg.h}: ${sg.n}, ${faltan(sg.a)}` : 'No queda nada más por hoy';
   } else { A = E.D.cfg.vuelta; B = 'Fue un gran viaje'; }

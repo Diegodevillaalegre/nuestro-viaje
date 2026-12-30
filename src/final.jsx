@@ -2,8 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import * as N from './nucleo.js';
 import { E, yen, aClp, clp, cierre, bloque, bloques, cerrado, modo, nom, junto, fecha, kanjiFecha, gmaps, gruta, vias, aLugar, avance, fx, instante, pon } from './nucleo.js';
 import { aHora } from './plan.js';
-import { Ic, Ume, Arte, Mini, Ext, Hoja, aviso, copia, ir, quieto, Noren, habla } from './ui.jsx';
-import { planDe, Pasos, modoN, razon, dirDe, Estampa, Libreta, diaHoy, TiraDias } from './viaje.jsx';
+import { Ic, Ume, Arte, Mini, Ext, Hoja, aviso, copia, ir, quieto, Noren, habla, RutaG } from './ui.jsx';
+import { planDe, Pasos, modoN, razon, dirDe, Estampa, Libreta, diaHoy, TiraDias, oculto } from './viaje.jsx';
 import { completa } from './acuerdo.jsx';
 
 /* ---------- presupuesto ---------- */
@@ -33,13 +33,14 @@ export function ics(L, nombre) {
   t.push('END:VCALENDAR'); return t.map(pliega).join('\r\n') + '\r\n';
 }
 export function baja(nombre, tipo, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo })); a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-const secreto = x => { const c = cierre(bloque(x.id)); return c.e === 'sorpresa' && c.quien !== E.yo ? c : null; };
+const secreto = x => N.secreta(x.id);
 export function eventos() {
   const L = [];
   for (const d of E.D.dias) for (const x of planDe(d)) {
     const T = (a, hz) => instante(d, a, hz);
     if (x.t === 'fijo') L.push({ id: d.id + x.h, n: x.n, d: x.d, s: T(x.s, x.hz), e: T(Math.max(x.e, x.s + 15), x.hz), a: x.ok || ['shin', 'avion', 'ticket'].includes(x.ic) ? [120, 30] : [], l: x.jp || '' });
     else if (x.t === 'via') L.push({ id: x.id, n: x.n + ': ' + x.sel.n, d: x.sel.p.join('\n'), s: T(x.s), e: T(x.e), a: [15] });
+    else if (x.t === 'tras' && oculto(x)) L.push({ id: x.id, n: `${nom(oculto(x))} sabe el camino`, d: '', s: T(x.sale), e: T(x.llega), a: [10] });
     else if (x.t === 'tras') L.push({ id: x.id, n: (x.vuelta ? 'Volver al depto' : 'Salir ' + aLugar(x.a.n)) + (x.sel ? ', ' + modoN(x.sel).toLowerCase() : ''), d: gruta(dirDe(x.de), dirDe(x.a), x.sel && x.sel.id), s: T(x.sale), e: T(x.llega), a: [10] });
     else if (x.op) { const c = secreto(x); L.push({ id: x.id, n: c ? 'Carta sorpresa' : x.op.n, d: c ? c.pista : [x.op.d, x.op.jp, x.op.g ? gmaps(x.op) : ''].filter(Boolean).join('\n'), s: T(x.s), e: T(x.e), a: [], l: c ? '' : x.op.jp }); }
   }
@@ -47,7 +48,8 @@ export function eventos() {
 }
 
 /* ---------- reservas que pide la ruta ---------- */
-export const reservaActiva = r => !!r.fijo || !!r.listo || (r.de || []).some(k => { const [b, o] = k.split(':'), c = cierre(bloque(b)); return c.op && c.op.id === o; });
+export const reservaActiva = r => !!r.fijo || !!r.listo || (r.de || []).some(k => { const [b, o] = k.split(':'), c = cierre(bloque(b)); return c.op && c.op.id === o && !N.secreta(b); });
+export const reservaSecreta = r => !r.fijo && !r.listo && !reservaActiva(r) && (r.de || []).some(k => { const [b, o] = k.split(':'), c = N.secreta(b); return c && c.op && c.op.id === o; });
 export const reservaHecha = r => { if (r.listo) return true; const c = junto('c', 'r:' + r.id); return !!(c && c[0]); };
 const ReservasRuta = () => { const L = E.D.reservas.filter(r => reservaActiva(r) && !r.listo).sort((a, b) => a.d < b.d ? -1 : 1); return <ul class="res-l">{L.map(r => <li class={reservaHecha(r) ? 'ok' : ''}><button class="tick" role="checkbox" aria-checked={reservaHecha(r)} aria-label={'Reservado: ' + r.n} onClick={() => pon('c', 'r:' + r.id, reservaHecha(r) ? 0 : 1)}>{reservaHecha(r) && <Ic n="check" s={16} />}</button><div><b>{r.n}</b><p>{r.pref}</p><p class="plazo">{r.lim}</p></div>{r.u ? <Ext u={r.u} c="boton claro">Reservar</Ext> : <Ext u={gmaps(r)} c="boton claro">Contacto</Ext>}</li>)}</ul>; };
 
@@ -64,15 +66,15 @@ function HojaDia({ d, onTaxi }) {
   return <section class="hr"><header style={{ '--l': d.c }}><span lang="ja">{kanjiFecha(d.f)}</span><h2>{d.n}</h2><p>{fecha(d.f)}. {km} min en traslados y {yen(Math.round(y / 100) * 100)} en total ({aClp(y)}).</p></header>
     {g && g[0] && <p class="hr-n"><b>Notas:</b> {g[0]}</p>}
     <ol>{P.map(x => {
-      if (x.t === 'tras') { const c = P.find(q => q.t === 'voto' && q.id + '<' === x.id), se = c && secreto(c); return <li class="hr-t"><time>{aHora(x.sale)}</time><div><h3>{se ? `${nom(se.quien)} sabe el camino` : x.vuelta ? 'Vuelvan al depto' : 'Salgan ' + aLugar(x.a.n)}</h3>{!se && <><p class="hr-m">{x.lejos ? `${Math.floor(x.min / 60)} h ${x.min % 60} min, ${yen(x.lejos.y)} los dos` : `${modoN(x.sel)}, ${x.min} min${x.sel.yen ? `, ${yen(Math.round(x.sel.yen * 2))} los dos` : ''}`}. Llegan cerca de las {aHora(x.llega)}.</p>{x.lejos ? <ol class="pasos">{x.lejos.p.map(q => <li>{q}</li>)}</ol> : <Pasos a={x.sel} t={x} />}<div class="enl cl"><Ext u={gruta(dirDe(x.de), dirDe(x.a), x.sel && x.sel.id)}>Abrir ruta en Google Maps</Ext><button onClick={() => onTaxi(x.a)}><Ic n="taxi" s={16} />Mostrar al taxista</button></div></>}</div></li>; }
-      if (x.t === 'via') return <li class="hr-t"><time>{aHora(x.s)}</time><div><h3>{x.n}</h3><p class="hr-m">{x.sel.n}, {x.sel.min} min, {yen(x.sel.y)} los dos.</p><ol class="pasos">{x.sel.p.map(q => <li>{q}</li>)}</ol><div class="enl cl"><Ext u={gruta(x.gde, x.ga, x.sel.ic === 'taxi' ? 'taxi' : '')}>Abrir ruta en Google Maps</Ext></div></div></li>;
+      if (x.t === 'tras') { const se = oculto(x); return <li class="hr-t"><time>{aHora(x.sale)}</time><div><h3>{se ? `${nom(se)} sabe el camino` : x.vuelta ? 'Vuelvan al depto' : 'Salgan ' + aLugar(x.a.n)}</h3>{!se && <><p class="hr-m">{x.lejos ? `${Math.floor(x.min / 60)} h ${x.min % 60} min, ${yen(x.lejos.y)} los dos` : `${modoN(x.sel)}, ${x.min} min${x.sel.yen ? `, ${yen(Math.round(x.sel.yen * 2))} los dos` : ''}`}. Llegan cerca de las {aHora(x.llega)}.</p>{x.lejos ? <ol class="pasos">{x.lejos.p.map(q => <li>{q}</li>)}</ol> : <Pasos a={x.sel} t={x} />}<RutaG a={dirDe(x.de)} b={dirDe(x.a)} m={x.sel && x.sel.id}><button onClick={() => onTaxi(x.a)}><Ic n="taxi" s={16} />Mostrar al taxista</button></RutaG></>}</div></li>; }
+      if (x.t === 'via') return <li class="hr-t"><time>{aHora(x.s)}</time><div><h3>{x.n}</h3><p class="hr-m">{x.sel.n}, {x.sel.min} min, {yen(x.sel.y)} los dos.</p><ol class="pasos">{x.sel.p.map(q => <li>{q}</li>)}</ol><RutaG a={x.gde} b={x.ga} m={x.sel.ic === 'taxi' ? 'taxi' : ''} /></div></li>;
       if (x.t === 'voto') { const o = x.op, se = secreto(x); if (se) return <li class="hr-p"><time>{aHora(x.s)}</time><div><h3>Carta sorpresa de {nom(se.quien)}</h3><p>{se.pista}</p></div></li>; if (!o) return null; const r = o.r && E.D.reservas.find(q => q.id === o.r); return <li class="hr-p"><time>{aHora(x.s)}<small>a {aHora(x.e)}</small></time><div class="con-a"><Mini k={o.sc} /><div><h3>{o.n}</h3>{o.jp && <p class="jp" lang="ja">{o.jp}</p>}<p>{o.d}</p>{o.in && <ol class="pasos">{o.in.map(q => <li>{q}</li>)}</ol>}{r && <p class={'hr-r' + (reservaHecha(r) ? ' ok' : '')}><Ic n={reservaHecha(r) ? 'check' : 'ticket'} s={16} />{reservaHecha(r) ? 'Reservado. ' : 'Falta reservar. '}{r.pref}</p>}<div class="enl cl">{o.g && <Ext u={gmaps(o)}>Google Maps</Ext>}{r && !reservaHecha(r) && <Ext u={r.u || gmaps(r)}>Reservar</Ext>}{o.jp && <button onClick={() => onTaxi(o)}><Ic n="taxi" s={16} />Mostrar al taxista</button>}</div></div></div></li>; }
       const A = x.alo && E.D.alojamientos.find(a => a.id === x.alo), r = x.r && E.D.reservas.find(q => q.id === x.r);
       return <li class="hr-p"><time>{aHora(x.s)}{x.hz && <small>{x.hz}</small>}</time><div><h3>{x.n}</h3><p>{x.d}</p>{A && <p class="hr-d"><span lang="ja">{A.jp}</span><br />{A.dir}. Código {A.cod}. {A.acceso}</p>}{r && <p class={'hr-r' + (reservaHecha(r) ? ' ok' : '')}><Ic n={reservaHecha(r) ? 'check' : 'ticket'} s={16} />{r.pref}</p>}{x.tip && <ul class="hr-tip">{x.tip.map(q => <li>{q}</li>)}</ul>}<div class="enl cl">{r && <Ext u={r.u}>{reservaHecha(r) ? 'Ver reserva' : 'Reservar'}</Ext>}{A && <><Ext u={A.u}>Airbnb</Ext><button onClick={() => onTaxi({ bid: A.id })}><Ic n="taxi" s={16} />Mostrar al taxista</button></>}{(x.lk || []).map(([n, u]) => <Ext u={u}>{n}</Ext>)}</div></div></li>;
     })}</ol></section>;
 }
 
-const texto = d => planDe(d).map(x => { const h = aHora(x.t === 'tras' ? x.sale : x.s); if (x.t === 'tras') return `${h}  ${x.vuelta ? 'Volver al depto' : 'Ir ' + aLugar(x.a.n)}${x.sel ? `, ${modoN(x.sel).toLowerCase()} ${x.min} min` : ''}`; if (x.t === 'voto') return x.op ? `${h}  ${secreto(x) ? 'Carta sorpresa' : x.op.n}` : ''; return `${h}  ${x.n}`; }).filter(Boolean).join('\n');
+const texto = d => planDe(d).map(x => { const h = aHora(x.t === 'tras' ? x.sale : x.s); if (x.t === 'tras' && oculto(x)) return `${h}  ${nom(oculto(x))} sabe el camino`; if (x.t === 'tras') return `${h}  ${x.vuelta ? 'Volver al depto' : 'Ir ' + aLugar(x.a.n)}${x.sel ? `, ${modoN(x.sel).toLowerCase()} ${x.min} min` : ''}`; if (x.t === 'voto') return x.op ? `${h}  ${secreto(x) ? 'Carta sorpresa' : x.op.n}` : ''; return `${h}  ${x.n}`; }).filter(Boolean).join('\n');
 
 export function RutaFinal({ dia }) {
   const A = avance(), D = E.D.dias, [tx, st] = useState(null), [todo, so] = useState(false), [cort, sc] = useState(!N.lee('rutaAbierta'));

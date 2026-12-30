@@ -1,7 +1,9 @@
 // Planificador de rutas sin internet: metro/tren por Dijkstra sobre la red real + estimación de taxi y caminata.
 const KM_LAT = 111.2, KM_LNG = 91.1;
 export const km = (a, b) => Math.hypot((a[0] - b[0]) * KM_LAT, (a[1] - b[1]) * KM_LNG);
-const PIE = 13.2;            // minutos por km en línea recta (incluye desvíos y semáforos)
+const PIE = 13.2;            // minutos por km en línea recta hasta una estación (incluye desvíos y semáforos)
+// caminata de puerta a puerta, ajustada con 14 rutas reales de Google Maps
+export const aPie = d => Math.max(2, Math.round(Math.min(d * 20, 2.5 + d * 15.5)));
 const VIVO = {               // trenes que continúan en otra línea sin bajarse
   'A|KK': 'Sengakuji', 'A|KS': 'Oshiage', 'JA|R': 'Ōsaki', 'Z|TS': 'Oshiage', 'TY|F': 'Shibuya', 'TY|MM': 'Yokohama', 'KK|KK': 'Keikyū Kamata', 'KH|KH': 'Sanjō'
 };
@@ -105,7 +107,7 @@ function tarifa(legs) {
     Metro: d => d <= 6 ? 180 : d <= 11 ? 210 : d <= 19 ? 260 : 300, Toei: d => d <= 4 ? 180 : d <= 9 ? 220 : d <= 15 ? 280 : 330,
     KyotoM: d => d <= 3 ? 220 : d <= 7 ? 260 : 290, OsakaM: d => d <= 3 ? 190 : d <= 7 ? 240 : 290, Keikyu: d => d <= 5 ? 160 : d <= 11 ? 240 : d <= 16 ? 330 : 420,
     Yurikamome: d => d <= 3 ? 190 : d <= 6 ? 260 : 330, Rinkai: d => d <= 3 ? 210 : d <= 7 ? 340 : 410, Hankyu: d => d <= 5 ? 170 : d <= 15 ? 240 : d <= 30 ? 340 : 410,
-    Kintetsu: d => d <= 3 ? 180 : d <= 8 ? 260 : d <= 16 ? 360 : 760, Randen: () => 250, Enoden: d => d <= 2 ? 200 : 260, KyotoBus: () => 230, NEX: () => 3300, Keihan: d => d <= 5 ? 190 : d <= 12 ? 290 : 430
+    Kintetsu: d => d <= 3 ? 180 : d <= 8 ? 260 : d <= 16 ? 360 : 760, Randen: () => 250, Enoden: d => d <= 2 ? 200 : 260, KyotoBus: () => 230, Hanshin: () => 220, NEX: () => 3300, Keihan: d => d <= 5 ? 190 : d <= 12 ? 290 : 430
   };
   return porOp.reduce((s, [op, d]) => s + (T[op] || (x => x <= 5 ? 170 : x <= 12 ? 230 : 330))(d), 0);
 }
@@ -119,7 +121,7 @@ function molestia(r, mal) {
 export function rutas(red, A, B, x = {}) {
   const d = km(A, B), out = [], kioto = B[1] < 136.5;
   if (d < .2) return [];
-  const pieMin = Math.max(2, Math.round(d * PIE));
+  const pieMin = aPie(d);
   if (d > .9) {
     const est = x.est ? x.est.split('|') : null;
     const r1 = buscar(red, A, B, 6, est), r2 = buscar(red, A, B, 18, est);

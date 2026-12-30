@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useReducer } from 'preact/hooks';
-import { E, suscribe, signo, voto, SIGNOS, yen, aClp, otro, nom } from './nucleo.js';
+import { E, suscribe, signo, voto, SIGNOS, yen, aClp, otro, nom, gruta, gembed } from './nucleo.js';
 import { uri } from './escenas.js';
 
 export const usaEstado = () => { const [, f] = useReducer(x => x + 1, 0); useEffect(() => suscribe(f), []); return E; };
@@ -39,6 +39,14 @@ export const Notas = ({ b, o, onVota, grande }) => { const yo = E.yo, mio = voto
 export const Precio = ({ y, chico }) => y === 0 ? <span class="precio">Gratis</span> : <span class="precio">{yen(y)} <i>{aClp(y)}{chico ? '' : ' los dos'}</i></span>;
 export const Ext = ({ u, children, c = '' }) => <a class={'ext ' + c} href={u} target="_blank" rel="noopener noreferrer">{children}<Ic n="link" s={15} /></a>;
 export const Plegar = ({ t, children, ab, c = '' }) => <details class={'plegar ' + c} open={ab}><summary><span>{t}</span><Ic n="abajo" s={18} /></summary><div>{children}</div></details>;
+
+/* ---------- ruta real de Google dentro de la página ---------- */
+export const MapaG = ({ u, t = 'Ruta en Google Maps' }) => <iframe class="mapag" key={u} title={t} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowFullScreen src={u} />;
+export function RutaG({ a, b, m, children }) {
+  const [v, sv] = useState(false);
+  return <div class="rutag"><div class="enl cl"><button aria-expanded={v} onClick={() => !v && navigator.onLine === false ? aviso('Sin internet: sigan los pasos de arriba') : sv(!v)}><Ic n="mapa" s={16} />{v ? 'Cerrar el mapa' : 'Ver aquí la ruta de Google'}</button><Ext u={gruta(a, b, m)}>Abrir en Google Maps</Ext>{children}</div>
+    {v && <MapaG u={gembed(a, b, m)} />}</div>;
+}
 
 /* ---------- capa inferior o ventana ---------- */
 export function Hoja({ t, cierra, children, c = '' }) {

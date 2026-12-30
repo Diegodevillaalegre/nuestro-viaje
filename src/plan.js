@@ -24,16 +24,17 @@ export function planDia(d, { red, bases, elegido, modo }) {
         const alts = traslado(red, pos.ll, ll, { est: op.est, mal: it.mal });
         if (alts.length) {
           const rec = op.pref && alts.find(a => a.id.startsWith(op.pref)) || alts[0], sel = alts.find(a => a.id === modo(id)) || rec;
-          tr = { t: 'tras', id, de: pos, a: { n: op.pl || op.n, ll, jp: op.jp, g: op.g, pid: op.pid, dep: op.pl === 'el depto', bid: op.pl === 'el depto' ? op.alo : 0 }, alts, rec, sel, prefq: op.pref ? op.prefq : 0, mal: it.mal, min: sel.min };
+          tr = { t: 'tras', id, de: pos, a: { n: op.pl || op.n, ll, jp: op.ji || op.jp, g: op.gi || op.g, pid: op.gi ? 0 : op.pid, dep: op.pl === 'el depto', bid: op.pl === 'el depto' ? op.alo : 0 }, alts, rec, sel, prefq: op.pref ? op.prefq : 0, mal: it.mal, min: sel.min };
         }
       }
       if (tr) {
-        let sale = Math.floor((s - tr.min - 3) / 5) * 5;
+        tr.dv = pos.v; tr.av = it.t === 'voto' ? it.id : 0; // partidas de las que sale y a las que llega
+        let sale = Math.floor((s - tr.min - (op.antes || 3)) / 5) * 5; // antes: margen para llegar a una entrada con hora
         if (fin && sale < fin) { if (fijo) tr.choque = fin - sale; else { sale = fin; llega = Math.ceil((fin + tr.min) / 5) * 5; } }
         tr.sale = sale; tr.llega = sale + tr.min; out.push(tr);
       }
     }
-    pos = { ll: op.fin || ll, n: op.fin ? op.fn || op.n : op.pl || op.n, g: op.fin ? op.fg || op.fn : op.g, pid: op.fin ? 0 : op.pid, dep: !op.fin && op.pl === 'el depto', bid: op.fin || op.pl !== 'el depto' ? 0 : op.alo, lejos: op.lejos };
+    pos = { ll: op.fin || ll, n: op.fin ? op.fn || op.n : op.pl || op.n, g: op.fin ? op.fg || op.fn : op.g, pid: op.fin ? 0 : op.pid, dep: !op.fin && op.pl === 'el depto', bid: op.fin || op.pl !== 'el depto' ? 0 : op.alo, lejos: op.lejos, v: it.t === 'voto' ? it.id : 0 };
     abierto = false;
     return llega;
   };
@@ -57,10 +58,10 @@ export function planDia(d, { red, bases, elegido, modo }) {
   });
   if (pos && pos.ll && d.base && !abierto && !d.sinv) {
     const B = base(d.base), id = d.id + '>';
-    if (pos.lejos) out.push({ t: 'tras', id, de: pos, a: B, lejos: pos.lejos, vuelta: 1, min: pos.lejos.min, sale: fin, llega: fin + pos.lejos.min });
+    if (pos.lejos) out.push({ t: 'tras', id, de: pos, a: B, lejos: pos.lejos, vuelta: 1, dv: pos.v, min: pos.lejos.min, sale: fin, llega: fin + pos.lejos.min });
     else if (km(pos.ll, B.ll) >= .2) {
       const alts = traslado(red, pos.ll, B.ll, {}), tarde = fin >= 1455;
-      if (alts.length) { const rec = tarde && alts.find(a => a.id === 'taxi') || alts[0], sel = alts.find(a => a.id === modo(id)) || rec; out.push({ t: 'tras', id, de: pos, a: B, alts, rec, sel, tarde, vuelta: 1, min: sel.min, sale: fin, llega: fin + sel.min }); }
+      if (alts.length) { const rec = tarde && alts.find(a => a.id === 'taxi') || alts[0], sel = alts.find(a => a.id === modo(id)) || rec; out.push({ t: 'tras', id, de: pos, a: B, alts, rec, sel, tarde, vuelta: 1, dv: pos.v, min: sel.min, sale: fin, llega: fin + sel.min }); }
     }
   }
   return out;

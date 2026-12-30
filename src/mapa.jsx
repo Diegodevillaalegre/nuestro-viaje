@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import L from 'leaflet';
-import { E, bloque, cierre, gmaps, gruta, cerrado, fecha, lee, guarda } from './nucleo.js';
-import { planDe, Linea } from './viaje.jsx'; import { aHora } from './plan.js';
-import { Ic, Ext, aviso, Cabeza } from './ui.jsx';
+import { E, bloque, cierre, gmaps, gembed, cerrado, fecha, lee, guarda, secreta, aLugar } from './nucleo.js';
+import { planDe, Linea, dirDe, oculto } from './viaje.jsx'; import { aHora } from './plan.js';
+import { Ic, Ext, aviso, Cabeza, MapaG } from './ui.jsx';
 
 const dec = s => { const o = []; let i = 0, a = 0, b = 0; while (i < s.length) { for (const k of [0, 1]) { let r = 0, h = 0, c; do { c = s.charCodeAt(i++) - 63; r |= (c & 31) << h; h += 5; } while (c >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) b += d; else a += d; } o.push([a / 1e5, b / 1e5]); } return o; };
 const COL = { d: '#E4371B', p: '#1C2C5E', l: '#F8B500' };
@@ -11,10 +11,13 @@ let geo = null;
 const prepara = () => geo || (geo = { tierra: E.D.geo.L.flatMap(z => z.map(a => a.map(dec))), rios: E.D.geo.R.map(([w, p]) => [w, dec(p)]), vias: E.D.geo.V.map(v => ({ ...v, q: v.p.map(dec) })), est: E.D.geo.S });
 export function puntosDia(d) {
   const P = planDe(d), o = []; let n = 0;
-  for (const x of P) { if (x.t === 'tras') continue; const q = x.t === 'voto' ? x.op : x; if (!q || !q.ll || x.t === 'via') continue; if (x.t === 'voto') { const c = cierre(bloque(x.id)); if (c.e === 'sorpresa' && c.quien !== E.yo) continue; } n++; o.push({ ll: q.ll, fin: q.fin, n: q.n, h: aHora(x.s), i: n, g: q.g, jp: q.jp, pid: q.pid, dep: q.alo }); }
+  for (const x of P) { if (x.t === 'tras') continue; const q = x.t === 'voto' ? x.op : x; if (!q || !q.ll || x.t === 'via') continue; if (x.t === 'voto' && secreta(x.id)) continue; n++; o.push({ ll: q.ll, fin: q.fin, n: q.n, h: aHora(x.s), i: n, g: q.g, jp: q.jp, pid: q.pid, dep: q.alo }); }
   return o;
 }
-export function rutasDia(d) { return planDe(d).filter(x => x.t === 'tras' && x.sel).map(x => ({ a: x.de.ll, b: x.a.ll, legs: x.sel.legs, id: x.sel.id })); }
+export function rutasDia(d) { return planDe(d).filter(x => x.t === 'tras' && x.sel && !oculto(x)).map(x => ({ a: x.de.ll, b: x.a.ll, legs: x.sel.legs, id: x.sel.id })); }
+const tramos = d => planDe(d).filter(x => (x.t === 'tras' && !oculto(x)) || x.t === 'via').map(x => x.t === 'via' ? { h: aHora(x.s), n: x.n, u: gembed(x.gde, x.ga, x.sel.ic === 'taxi' ? 'taxi' : '') } : { h: aHora(x.sale), n: x.vuelta ? 'Volver al depto' : 'Ir ' + aLugar(x.a.n), u: gembed(dirDe(x.de), dirDe(x.a), x.sel && x.sel.id) });
+// un dibujo pendiente no debe fallar si el mapa ya se cerró
+for (const f of ['_clear', '_draw', '_redraw', '_update', '_updatePaths']) { const o = L.Canvas.prototype[f]; if (o) L.Canvas.prototype[f] = function (...a) { return this._ctx ? o.apply(this, a) : undefined; }; }
 export function Lienzo({ dia, capas = {}, alto, ciudad, ubica }) {
   const el = useRef(), m = useRef(), g = useRef(), yo = useRef();
   useEffect(() => {
@@ -48,8 +51,10 @@ export function Lienzo({ dia, capas = {}, alto, ciudad, ubica }) {
 export const MapaDia = ({ dia }) => <div class="mapadia"><Lienzo dia={dia} /><GoogleDia d={dia} /></div>;
 const GoogleDia = ({ d }) => { const P = puntosDia(d); if (P.length < 2) return null; const w = P.slice(1, -1).slice(0, 8).map(p => p.g || p.n).join('|'); return <Ext u={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(P[0].g || P[0].n)}&destination=${encodeURIComponent(P[P.length - 1].g || P[P.length - 1].n)}${w ? '&waypoints=' + encodeURIComponent(w) : ''}&travelmode=walking`} c="boton claro">Todas las paradas en Google Maps</Ext>; };
 export function Mapa({ dia }) {
-  const [c, sc] = useState('tokio'), [k, sk] = useState({ deptos: 1, todo: 1, op: 0, real: 0 }), [gps, sg] = useState(0), [g, sgg] = useState(0), [id, si] = useState(dia || ''); const d = E.D.dias.find(x => x.id === id), t = (n, x) => <button class={'chico' + (k[n] ? ' si' : '')} aria-pressed={!!k[n]} onClick={() => { if (n === 'real' && !k.real && navigator.onLine === false) return aviso('El mapa con calles necesita internet'); sk({ ...k, [n]: k[n] ? 0 : 1 }); }}>{x}</button>;
-  const Q = { tokio: 'Tokyo', kioto: 'Kyoto', osaka: 'Osaka' }[c];
-  return <div class="mapap"><div class="mp-b"><div class="fichas"><div class="ftab" role="tablist" aria-label="Ciudad">{[['tokio', 'Tokio'], ['kioto', 'Kioto'], ['osaka', 'Osaka']].map(([a, b]) => <button role="tab" aria-selected={!id && c === a} class={!id && c === a ? 'si' : ''} onClick={() => { si(''); sc(''); setTimeout(() => sc(a)); }}>{b}</button>)}</div><select aria-label="Día" value={id} onChange={e => si(e.target.value)}><option value="">Todo el viaje</option>{E.D.dias.filter(x => x.base).map(x => <option value={x.id}>{fecha(x.f, 1)}: {x.n}</option>)}</select></div><div class="fila2">{!id && t('todo', 'Lo acordado')}{!id && t('op', 'Por votar')}{t('real', 'Calles (con internet)')}<button class={'chico' + (gps ? ' si' : '')} onClick={() => sg(gps ? 0 : 1)}><Ic n="gps" s={18} />Dónde estoy</button><button class={'chico' + (g ? ' si' : '')} onClick={() => navigator.onLine === false && !g ? aviso('Google Maps necesita internet') : sgg(g ? 0 : 1)}>Google Maps aquí</button></div></div>
-    {g ? <iframe class="lienzo" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src={d && puntosDia(d)[0] ? `https://maps.google.com/maps?q=${encodeURIComponent((puntosDia(d).find(p => p.g) || puntosDia(d)[0]).g || Q)}&z=14&output=embed` : `https://maps.google.com/maps?q=${Q}&z=12&output=embed`} /> : <Lienzo dia={d} capas={d ? { real: k.real } : k} ciudad={d ? '' : c} ubica={gps} />}</div>;
+  const [c, sc] = useState('tokio'), [k, sk] = useState({ deptos: 1, todo: 1, op: 0, real: 0 }), [gps, sg] = useState(0), [g, sgg] = useState(0), [id, si] = useState(dia || ''), [tr, str] = useState(0); const d = E.D.dias.find(x => x.id === id), t = (n, x) => <button class={'chico' + (k[n] ? ' si' : '')} aria-pressed={!!k[n]} onClick={() => { if (n === 'real' && !k.real && navigator.onLine === false) return aviso('El mapa con calles necesita internet'); sk({ ...k, [n]: k[n] ? 0 : 1 }); }}>{x}</button>;
+  const Q = { tokio: 'Tokyo', kioto: 'Kyoto', osaka: 'Osaka' }[c] || 'Tokyo', T = g && d ? tramos(d) : [], P = g && d && !T.length ? puntosDia(d).find(p => p.g) : null;
+  const google = <button class={'chico' + (g ? ' si' : '')} aria-pressed={!!g} onClick={() => navigator.onLine === false && !g ? aviso('Google Maps necesita internet') : (str(0), sgg(g ? 0 : 1))}>{g ? 'Google Maps' : 'Google Maps aquí'}</button>;
+  return <div class="mapap"><div class="mp-b"><div class="fichas"><div class="ftab" role="tablist" aria-label="Ciudad">{[['tokio', 'Tokio'], ['kioto', 'Kioto'], ['osaka', 'Osaka']].map(([a, b]) => <button role="tab" aria-selected={!id && c === a} class={!id && c === a ? 'si' : ''} onClick={() => { si(''); sc(''); setTimeout(() => sc(a)); }}>{b}</button>)}</div><select aria-label="Día" value={id} onChange={e => { str(0); si(e.target.value); }}><option value="">Todo el viaje</option>{E.D.dias.filter(x => x.base).map(x => <option value={x.id}>{fecha(x.f, 1)}: {x.n}</option>)}</select></div>
+    {g ? <div class="fila2 trm">{google}{T.length ? <select aria-label="Traslado" value={tr} onChange={e => str(+e.target.value)}>{T.map((x, i) => <option value={i}>{x.h} {x.n}</option>)}</select> : <span>{d ? 'Ese día todavía no tiene traslados.' : 'Elijan un día para ver sus rutas.'}</span>}</div> : <div class="fila2">{!id && t('todo', 'Lo acordado')}{!id && t('op', 'Por votar')}{t('real', 'Calles (con internet)')}<button class={'chico' + (gps ? ' si' : '')} onClick={() => sg(gps ? 0 : 1)}><Ic n="gps" s={18} />Dónde estoy</button>{google}</div>}</div>
+    {g ? <MapaG t="Google Maps" u={T.length ? (T[tr] || T[0]).u : `https://maps.google.com/maps?q=${encodeURIComponent(P ? P.g : Q)}&z=${P ? 14 : 12}&hl=es&output=embed`} /> : <Lienzo dia={d} capas={d ? { real: k.real } : k} ciudad={d ? '' : c} ubica={gps} />}</div>;
 }
